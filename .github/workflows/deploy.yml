@@ -57,8 +57,8 @@ jobs:
         run: |
           RELEASE_ID="${GITHUB_SHA::12}-${GITHUB_RUN_NUMBER}"
           echo "RELEASE_ID=$RELEASE_ID" >> "$GITHUB_ENV"
-          tar --exclude=.git --exclude=.env --exclude=node_modules \
-              --exclude=storage/logs/* -czf release.tar.gz .
+          tar --exclude=.git --exclude=.env --exclude=node_modules --exclude=release.tar.gz --exclude=storage/logs/* -czf release.tar.gz .
+              
 
       - name: Configure SSH
         env:
