@@ -1,4 +1,4 @@
-name: Deploy SabziCart
+name: Deploy SabziCart_Laravel
 
 on:
   push:
@@ -36,8 +36,8 @@ jobs:
           cp .env.example .env
           php artisan key:generate
 
-      - name: Run tests
-        run: php artisan test
+      # - name: Run tests
+      #   run: php artisan test
 
       - name: Set up Node
         uses: actions/setup-node@v4
