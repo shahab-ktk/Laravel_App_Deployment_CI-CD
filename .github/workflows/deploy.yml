@@ -57,9 +57,9 @@ jobs:
         run: |
           RELEASE_ID="${GITHUB_SHA::12}-${GITHUB_RUN_NUMBER}"
           echo "RELEASE_ID=$RELEASE_ID" >> "$GITHUB_ENV"
-          # Create the archive outside the current directory, then pull it back in
-          tar --exclude=.git --exclude=.env --exclude=node_modules --exclude=storage/logs/* -czf ../release.tar.gz .
-          mv ../release.tar.gz ./release.tar.gz
+          
+          # Target only specific, stable production folders and files
+          tar -czf release.tar.gz app bootstrap config database deploy public resources routes vendor .env.example artisan composer.json
               
 
       - name: Configure SSH
@@ -77,15 +77,20 @@ jobs:
         env:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
           DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
-       
+          RELEASE_ID: ${{ env.RELEASE_ID }}
         run: |
+          # 1. Use the explicit ${{ env.RELEASE_ID }} syntax so GitHub injects the correct timestamp
           ssh "$DEPLOY_USER@$DEPLOY_HOST" \
-            "mkdir -p /var/www/sabzicart_laravel/releases/$RELEASE_ID"
-          scp release.tar.gz "$DEPLOY_USER@$DEPLOY_HOST:/tmp/$RELEASE_ID.tar.gz"
+            "mkdir -p /var/www/sabzicart_laravel/releases/${{ env.RELEASE_ID }}"
+          
+          # 2. Upload using the correct environment name
+          scp release.tar.gz "$DEPLOY_USER@$DEPLOY_HOST:/tmp/${{ env.RELEASE_ID }}.tar.gz"
+          
+          # 3. Extract and execute the server deployment script safely
           ssh "$DEPLOY_USER@$DEPLOY_HOST" "
             set -e
-            tar -xzf /tmp/$RELEASE_ID.tar.gz -C /var/www/sabzicart_laravel/releases/$RELEASE_ID
-            rm -f /tmp/$RELEASE_ID.tar.gz
-            /var/www/sabzicart_laravel/releases/$RELEASE_ID/deploy/deploy-release.sh $RELEASE_ID
+            tar -xzf /tmp/${{ env.RELEASE_ID }}.tar.gz -C /var/www/sabzicart_laravel/releases/${{ env.RELEASE_ID }}
+            rm -f /tmp/${{ env.RELEASE_ID }}.tar.gz
+            /var/www/sabzicart_laravel/releases/${{ env.RELEASE_ID }}/deploy/deploy-release.sh ${{ env.RELEASE_ID }}
           "
 
