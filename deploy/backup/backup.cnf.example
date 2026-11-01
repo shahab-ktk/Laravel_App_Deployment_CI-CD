@@ -1,0 +1,5 @@
+# Install on the DB VM as /etc/mysql/backup.cnf and chmod 600.
+[client]
+user=backup_export
+password=REPLACE_WITH_LONG_RANDOM_SECRET
+host=localhost

@@ -1,0 +1,12 @@
+:root { font-family: Inter, ui-sans-serif, system-ui, sans-serif; color: #1f2937; background: #f8fafc; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+.site-header { padding: 1rem max(1rem, calc((100% - 1080px) / 2)); background: #166534; }
+.site-header a { color: #fff; font-size: 1.25rem; font-weight: 700; text-decoration: none; }
+.container { width: min(1080px, calc(100% - 2rem)); margin: 2rem auto; }
+h1 { color: #14532d; }
+.intro { color: #64748b; }
+.product-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; }
+.product-card { padding: 1.25rem; background: #fff; border: 1px solid #e2e8f0; border-radius: .75rem; box-shadow: 0 2px 8px rgb(15 23 42 / 5%); }
+.product-card h2 { margin-top: 0; }
+.price { color: #166534; font-weight: 700; }

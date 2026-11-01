@@ -1,0 +1,2 @@
+# On APP VM: run daily at 02:15 UTC. Configure alerting for failures/stale files.
+15 2 * * * /usr/local/sbin/backup-sabzicart.sh >> /var/log/sabzicart-backup.log 2>&1

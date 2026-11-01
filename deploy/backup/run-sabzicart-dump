@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Install on DB VM as root-owned /usr/local/sbin/run-sabzicart-dump.
+# Use as the forced command for the dbbackup SSH key. It intentionally ignores
+# SSH_ORIGINAL_COMMAND and always emits only the approved SabziCart SQL dump.
+set -Eeuo pipefail
+exec /usr/bin/mysqldump \
+  --defaults-extra-file=/etc/mysql/backup.cnf \
+  --single-transaction --quick --routines --triggers --events \
+  --hex-blob --no-tablespaces sabzicart

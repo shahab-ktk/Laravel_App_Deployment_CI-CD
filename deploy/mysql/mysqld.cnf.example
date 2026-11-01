@@ -1,0 +1,4 @@
+# Merge/review under /etc/mysql/mysql.conf.d/mysqld.cnf on the DB VM.
+[mysqld]
+bind-address = 10.20.0.20
+port = 3306

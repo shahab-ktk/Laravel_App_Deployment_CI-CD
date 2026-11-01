@@ -1,0 +1,89 @@
+name: Deploy SabziCart
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sabzicart-production
+  cancel-in-progress: false
+
+jobs:
+  test-and-deploy:
+    runs-on: ubuntu-24.04
+    environment: production
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, xml, ctype, fileinfo, pdo_mysql, pdo_sqlite, sqlite3, bcmath
+          coverage: none
+
+      # Installs all packages (including dev tools like PHPUnit) so we can run tests
+      - name: Install Composer dependencies (Testing)
+        run: composer install --prefer-dist --no-interaction --no-progress
+
+      - name: Prepare test environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: Run tests
+        run: php artisan test
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Build frontend assets
+        run: |
+          npm install
+          npm run build
+
+      # OPTIMIZATION STEP: Purges development/testing tools and optimizes the classmap for production
+      - name: Optimize Composer for Production
+        run: composer install --no-dev --prefer-dist --no-interaction --no-progress --optimize-autoloader
+
+      - name: Create release archive
+        run: |
+          RELEASE_ID="${GITHUB_SHA::12}-${GITHUB_RUN_NUMBER}"
+          echo "RELEASE_ID=$RELEASE_ID" >> "$GITHUB_ENV"
+          tar --exclude=.git --exclude=.env --exclude=node_modules \
+              --exclude=storage/logs/* -czf release.tar.gz .
+
+      - name: Configure SSH
+        env:
+          DEPLOY_KEY: ${{ secrets.DEPLOY_SSH_PRIVATE_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+
+      - name: Upload and activate release
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+       
+        run: |
+          ssh "$DEPLOY_USER@$DEPLOY_HOST" \
+            "mkdir -p /var/www/sabzicart_laravel/releases/$RELEASE_ID"
+          scp release.tar.gz "$DEPLOY_USER@$DEPLOY_HOST:/tmp/$RELEASE_ID.tar.gz"
+          ssh "$DEPLOY_USER@$DEPLOY_HOST" "
+            set -e
+            tar -xzf /tmp/$RELEASE_ID.tar.gz -C /var/www/sabzicart_laravel/releases/$RELEASE_ID
+            rm -f /tmp/$RELEASE_ID.tar.gz
+            /var/www/sabzicart_laravel/releases/$RELEASE_ID/deploy/deploy-release.sh $RELEASE_ID
+          "
+

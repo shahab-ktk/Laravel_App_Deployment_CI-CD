@@ -1,0 +1,5 @@
+# Review the exact systemctl path on your Ubuntu VM before installing.
+# Install with: sudo visudo -f /etc/sudoers.d/sabzicart-deploy
+# Validate with: sudo visudo -cf /etc/sudoers.d/sabzicart-deploy
+# This grants only service reload commands required by deploy-release.sh.
+deploy ALL=(root) NOPASSWD: /usr/bin/systemctl reload php8.3-fpm, /usr/bin/systemctl reload nginx
