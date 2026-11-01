@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-BASE=/var/www/sabzicart
+BASE=/var/www/sabzicart_laravel
 RELEASE_ID="${1:?release id required}"
 RELEASE="$BASE/releases/$RELEASE_ID"
 CURRENT="$BASE/current"
