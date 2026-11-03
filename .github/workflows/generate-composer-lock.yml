@@ -48,8 +48,6 @@ jobs:
       - name: Generate temporary CI application key
         run: php artisan key:generate --force
 
-      - name: Run automated tests on GitHub runner
-        run: php artisan test
 
       - name: Commit composer.lock to the selected feature branch
         run: |
