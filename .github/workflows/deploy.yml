@@ -1,8 +1,8 @@
-name: Deploy SabziCart_Laravel
+name: SabziCart CI and Deploy
 
 on:
   push:
-    branches: [ "main" ]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -13,56 +13,48 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  deploy:
+  test-and-deploy:
     runs-on: ubuntu-24.04
     environment: production
     steps:
-      - name: Checkout
+      - name: Checkout source
         uses: actions/checkout@v4
 
       - name: Set up PHP
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'
-          extensions: mbstring, xml, ctype, fileinfo, pdo_mysql, pdo_sqlite, sqlite3, bcmath
+          extensions: mbstring, xml, ctype, fileinfo, pdo_mysql, pdo_sqlite, bcmath, gd
           coverage: none
 
-      # Installs all packages (including dev tools like PHPUnit) so we can run tests
-      - name: Install Composer dependencies (Testing)
+      - name: Require committed Composer lock file
+        run: test -f composer.lock || (echo 'composer.lock is missing. Run composer install locally and commit composer.lock.' && exit 1)
+
+      - name: Install PHP dependencies
         run: composer install --prefer-dist --no-interaction --no-progress
 
-      - name: Prepare test environment
+      - name: Prepare CI environment
         run: |
           cp .env.example .env
           php artisan key:generate
 
-      # - name: Run tests
-      #   run: php artisan test
-
-      - name: Set up Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-
-      - name: Build frontend assets
-        run: |
-          npm install
-          npm run build
-
-      # OPTIMIZATION STEP: Purges development/testing tools and optimizes the classmap for production
-      - name: Optimize Composer for Production
-        run: composer install --no-dev --prefer-dist --no-interaction --no-progress --optimize-autoloader
+      - name: Run automated tests
+        run: php artisan test
 
       - name: Create release archive
         run: |
           RELEASE_ID="${GITHUB_SHA::12}-${GITHUB_RUN_NUMBER}"
           echo "RELEASE_ID=$RELEASE_ID" >> "$GITHUB_ENV"
-          
-          # Target only specific, stable production folders and files
-          tar -czf release.tar.gz app bootstrap config database deploy public resources routes vendor .env.example artisan composer.json
-              
+          tar \
+            --exclude=.git \
+            --exclude=.env \
+            --exclude=vendor \
+            --exclude=storage \
+            --exclude=database/*.sqlite \
+            --exclude=public/storage \
+            -czf release.tar.gz .
 
-      - name: Configure SSH
+      - name: Configure deployment SSH
         env:
           DEPLOY_KEY: ${{ secrets.DEPLOY_SSH_PRIVATE_KEY }}
           DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
@@ -73,24 +65,16 @@ jobs:
           printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
           chmod 600 ~/.ssh/known_hosts
 
-      - name: Upload and activate release
+      - name: Upload and activate release on APP EC2
         env:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
           DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
-          RELEASE_ID: ${{ env.RELEASE_ID }}
+          APP_HOST: ${{ secrets.APP_HOST }}
         run: |
-          # 1. Use the explicit ${{ env.RELEASE_ID }} syntax so GitHub injects the correct timestamp
+          set -euo pipefail
+          RELEASE_DIR="/var/www/sabzicart_laravel/releases/$RELEASE_ID"
+          ssh "$DEPLOY_USER@$DEPLOY_HOST" "mkdir -p '$RELEASE_DIR'"
+          scp release.tar.gz "$DEPLOY_USER@$DEPLOY_HOST:/tmp/$RELEASE_ID.tar.gz"
+          test -n "$APP_HOST" || (echo "APP_HOST secret is required" && exit 1)
           ssh "$DEPLOY_USER@$DEPLOY_HOST" \
-            "mkdir -p /var/www/sabzicart_laravel/releases/${{ env.RELEASE_ID }}"
-          
-          # 2. Upload using the correct environment name
-          scp release.tar.gz "$DEPLOY_USER@$DEPLOY_HOST:/tmp/${{ env.RELEASE_ID }}.tar.gz"
-          
-          # 3. Extract and execute the server deployment script safely
-          ssh "$DEPLOY_USER@$DEPLOY_HOST" "
-            set -e
-            tar -xzf /tmp/${{ env.RELEASE_ID }}.tar.gz -C /var/www/sabzicart_laravel/releases/${{ env.RELEASE_ID }}
-            rm -f /tmp/${{ env.RELEASE_ID }}.tar.gz
-            /var/www/sabzicart_laravel/releases/${{ env.RELEASE_ID }}/deploy/deploy-release.sh ${{ env.RELEASE_ID }}
-          "
-
+            "set -e; tar -xzf '/tmp/$RELEASE_ID.tar.gz' -C '$RELEASE_DIR'; rm -f '/tmp/$RELEASE_ID.tar.gz'; APP_HOST='$APP_HOST' bash '$RELEASE_DIR/deploy/deploy-release.sh' '$RELEASE_ID'"

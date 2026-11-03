@@ -2,11 +2,14 @@
     "$schema": "https://getcomposer.org/schema.json",
     "name": "sabzicart/sabzicart",
     "type": "project",
-    "description": "Demo SabziCart Laravel application for two-VM deployment practice.",
+    "description": "Laravel 12 grocery storefront and admin dashboard for an AWS two-EC2 deployment.",
     "keywords": [
         "laravel",
+        "grocery",
+        "ecommerce",
         "sabzicart",
-        "demo"
+        "aws",
+        "mysql"
     ],
     "license": "MIT",
     "require": {

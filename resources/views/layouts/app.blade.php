@@ -1,14 +1,4 @@
-<!doctype html>
-<html lang="en">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'SabziCart')</title>
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
-</head>
-<body>
-    <header class="site-header"><a href="{{ route('products.index') }}">SabziCart</a></header>
-    <main class="container">@yield('content')</main>
-</body>
-</html>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="csrf-token" content="{{ csrf_token() }}"><title>@yield('title','SabziCart | Fresh groceries delivered')</title><meta name="description" content="Shop fresh vegetables, fruits and everyday produce at SabziCart."><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="{{ asset('css/app.css') }}"></head><body>
+<div class="announcement">Fresh picks, fair prices, right at your door.</div><header class="site-header"><div class="container header-inner"><a class="brand" href="{{ route('home') }}"><span class="brand-mark">S</span><span>sabzi<span class="brand-accent">cart</span><small>FRESH EVERY DAY</small></span></a><button class="mobile-menu-toggle" type="button" aria-label="Toggle navigation" data-menu-toggle>☰</button><nav class="main-nav" data-menu><a href="{{ route('home') }}">Home</a><a href="{{ route('products.index') }}">Shop</a><a href="{{ route('home') }}#why-us">Why SabziCart</a>@auth<a href="{{ route('account.index') }}">My account</a>@if(auth()->user()->is_admin)<a class="nav-admin" href="{{ route('admin.dashboard') }}">Admin</a>@endif<form method="POST" action="{{ route('logout') }}" class="nav-inline-form">@csrf<button class="nav-link-button">Sign out</button></form>@else<a href="{{ route('login') }}">Sign in</a>@endauth</nav><a class="cart-link" href="{{ route('cart.index') }}">▣ Cart <b>{{ array_sum(session('cart',[])) }}</b></a></div></header>
+<main><div class="container flash-area">@if(session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif @if(session('info'))<div class="alert alert-info">{{ session('info') }}</div>@endif @if($errors->any())<div class="alert alert-error"><strong>Please check:</strong><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif</div>@yield('content')</main>
+<footer class="site-footer"><div class="container footer-grid"><div><a class="brand footer-brand" href="{{ route('home') }}"><span class="brand-mark">S</span><span>sabzi<span class="brand-accent">cart</span><small>FRESH EVERY DAY</small></span></a><p>Good food starts with fresh ingredients. We bring everyday produce closer to your home.</p></div><div><h4>Explore</h4><a href="{{ route('products.index') }}">Shop all products</a><a href="{{ route('cart.index') }}">Your cart</a><a href="{{ route('account.orders') }}">Order history</a></div><div><h4>Customer care</h4><span>Freshness you can count on</span><span>Cash on delivery</span><span>Replace demo contact details before launch.</span></div></div><div class="container footer-bottom">© {{ date('Y') }} SabziCart. Demo storefront — replace sample content before launch.</div></footer><script src="{{ asset('js/app.js') }}" defer></script></body></html>

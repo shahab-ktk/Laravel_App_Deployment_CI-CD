@@ -1,0 +1,9 @@
+<?php
+namespace App\Http\Controllers;
+use App\Models\Product;use Illuminate\Http\{RedirectResponse,Request};use Illuminate\View\View;
+class CartController extends Controller {
+ public function index(Request $r):View{$cart=$r->session()->get('cart',[]);$products=Product::whereIn('id',array_keys($cart))->get()->keyBy('id');$lines=collect($cart)->map(function($qty,$id)use($products){$p=$products->get($id);return $p?['product'=>$p,'quantity'=>(int)$qty,'line_total'=>(float)$p->price*(int)$qty]:null;})->filter();return view('cart.index',['lines'=>$lines,'subtotal'=>$lines->sum('line_total')]);}
+ public function store(Request $r):RedirectResponse{$d=$r->validate(['product_id'=>['required','integer','exists:products,id'],'quantity'=>['required','integer','min:1','max:50']]);$p=Product::where('is_active',true)->findOrFail($d['product_id']);$cart=$r->session()->get('cart',[]);$qty=(int)($cart[$p->id]??0)+(int)$d['quantity'];if($qty>$p->stock)return back()->withErrors(['cart'=>"Only {$p->stock} {$p->unit} available for {$p->name}."]);$cart[$p->id]=$qty;$r->session()->put('cart',$cart);return redirect()->route('cart.index')->with('success',$p->name.' added to your cart.');}
+ public function update(Request $r,Product $product):RedirectResponse{$d=$r->validate(['quantity'=>['required','integer','min:1','max:50']]);$cart=$r->session()->get('cart',[]);if(!isset($cart[$product->id]))return redirect()->route('cart.index');if(!$product->is_active||(int)$d['quantity']>$product->stock)return back()->withErrors(['cart'=>'Requested quantity is not available.']);$cart[$product->id]=(int)$d['quantity'];$r->session()->put('cart',$cart);return back()->with('success','Cart updated.');}
+ public function destroy(Request $r,Product $product):RedirectResponse{$cart=$r->session()->get('cart',[]);unset($cart[$product->id]);$r->session()->put('cart',$cart);return back()->with('success','Item removed from cart.');}
+}

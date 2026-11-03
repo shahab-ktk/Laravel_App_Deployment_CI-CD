@@ -1,15 +1,3 @@
 @extends('layouts.app')
-
-@section('title', 'Order '.$order->id.' - SabziCart')
-
-@section('content')
-    <h1>Order #{{ $order->id }}</h1>
-    <p>Customer: {{ $order->customer_name }}</p>
-    <ul>
-        @foreach ($order->items as $item)
-            <li>{{ $item->product_name }} × {{ $item->quantity }}:
-                Rs. {{ number_format((float) $item->line_total, 2) }}</li>
-        @endforeach
-    </ul>
-    <strong>Total: Rs. {{ number_format((float) $order->total, 2) }}</strong>
-@endsection
+@section('title','Order '.$order->order_number.' | SabziCart')
+@section('content')<section class="section"><div class="container receipt-wrap"><div class="success-mark">✓</div><span class="eyebrow">ORDER RECEIVED</span><h1>Thank you for shopping with us.</h1><p class="receipt-intro">Your order has been placed. Keep this reference for your records.</p><div class="receipt-card"><div class="receipt-top"><div><small>ORDER NUMBER</small><strong>{{ $order->order_number }}</strong></div><span class="status-pill status-{{ $order->status }}">{{ ucfirst($order->status) }}</span></div><div class="receipt-details"><div><small>Customer</small><strong>{{ $order->customer_name }}</strong></div><div><small>Phone</small><strong>{{ $order->phone }}</strong></div><div><small>Payment</small><strong>Cash on delivery</strong></div><div><small>Placed</small><strong>{{ $order->created_at->format('d M Y, h:i A') }}</strong></div></div><h3>Order items</h3>@foreach($order->items as $item)<div class="receipt-item"><span>{{ $item->product_name }} × {{ $item->quantity }}</span><strong>Rs. {{ number_format((float)$item->line_total,2) }}</strong></div>@endforeach<div class="summary-total"><span>Total due on delivery</span><strong>Rs. {{ number_format((float)$order->total,2) }}</strong></div><div class="delivery-address"><small>DELIVERY ADDRESS</small><p>{{ $order->delivery_address }}</p></div></div><a href="{{ route('products.index') }}" class="btn btn-primary">Continue shopping</a>@auth<a href="{{ route('account.orders') }}" class="btn btn-outline">View my orders</a>@endauth</div></section>@endsection
