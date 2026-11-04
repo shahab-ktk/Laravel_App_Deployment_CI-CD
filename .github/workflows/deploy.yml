@@ -38,20 +38,38 @@ jobs:
           cp .env.example .env
           php artisan key:generate
 
-
-
       - name: Create release archive
+        shell: bash
         run: |
+          set -euo pipefail
+
           RELEASE_ID="${GITHUB_SHA::12}-${GITHUB_RUN_NUMBER}"
+
+          RELEASE_ARCHIVE="${RUNNER_TEMP}/sabzicart-${RELEASE_ID}.tar.gz"
+
           echo "RELEASE_ID=$RELEASE_ID" >> "$GITHUB_ENV"
+          echo "RELEASE_ARCHIVE=$RELEASE_ARCHIVE" >> "$GITHUB_ENV"
+
           tar \
-            --exclude=.git \
-            --exclude=.env \
-            --exclude=vendor \
-            --exclude=storage \
-            --exclude=database/*.sqlite \
-            --exclude=public/storage \
-            -czf release.tar.gz .
+            --exclude='./.git' \
+            --exclude='./.env' \
+            --exclude='./vendor' \
+            --exclude='./storage' \
+            --exclude='./database/*.sqlite' \
+            --exclude='./public/storage' \
+            -czf "$RELEASE_ARCHIVE" \
+            -C "$GITHUB_WORKSPACE" .
+
+          echo "Verifying release archive..."
+
+          test -s "$RELEASE_ARCHIVE"
+
+          tar -tzf "$RELEASE_ARCHIVE" > /dev/null
+
+          echo "Release archive created successfully."
+          ls -lh "$RELEASE_ARCHIVE"
+
+      
 
       - name: Configure deployment SSH
         env:
@@ -73,7 +91,7 @@ jobs:
           set -euo pipefail
           RELEASE_DIR="/var/www/sabzicart_laravel/releases/$RELEASE_ID"
           ssh "$DEPLOY_USER@$DEPLOY_HOST" "mkdir -p '$RELEASE_DIR'"
-          scp release.tar.gz "$DEPLOY_USER@$DEPLOY_HOST:/tmp/$RELEASE_ID.tar.gz"
+          scp "$RELEASE_ARCHIVE" "$DEPLOY_USER@$DEPLOY_HOST:/tmp/$RELEASE_ID.tar.gz"
           test -n "$APP_HOST" || (echo "APP_HOST secret is required" && exit 1)
           ssh "$DEPLOY_USER@$DEPLOY_HOST" \
             "set -e; tar -xzf '/tmp/$RELEASE_ID.tar.gz' -C '$RELEASE_DIR'; rm -f '/tmp/$RELEASE_ID.tar.gz'; APP_HOST='$APP_HOST' bash '$RELEASE_DIR/deploy/deploy-release.sh' '$RELEASE_ID'"
