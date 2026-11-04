@@ -1,0 +1,5 @@
+<?php
+use Illuminate\Database\Migrations\Migration;use Illuminate\Database\Schema\Blueprint;use Illuminate\Support\Facades\Schema;use Illuminate\Support\Facades\DB;
+return new class extends Migration {public function up():void{Schema::table('orders',function(Blueprint $t){$t->foreignId('user_id')->nullable()->after('id')->constrained()->nullOnDelete();$t->string('order_number',32)->nullable()->unique()->after('user_id');$t->string('phone',30)->nullable()->after('customer_email');$t->string('payment_method',40)->default('cash_on_delivery')->after('delivery_address');$t->text('notes')->nullable()->after('payment_method');});
+ DB::table('orders')->whereNull('order_number')->orderBy('id')->get(['id'])->each(function($order){DB::table('orders')->where('id',$order->id)->update(['order_number'=>'SC-LEGACY-'.$order->id]);});
+ }public function down():void{Schema::table('orders',function(Blueprint $t){$t->dropForeign(['user_id']);$t->dropUnique(['order_number']);$t->dropColumn(['user_id','order_number','phone','payment_method','notes']);});}};

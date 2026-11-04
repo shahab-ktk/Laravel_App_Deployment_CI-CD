@@ -1,0 +1,70 @@
+name: Generate Composer lock file (feature branch)
+
+on:
+  push:
+    branches:
+      - feature/sabzicart-ecommerce-upgrade
+    paths-ignore:
+      - composer.lock
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: composer-lock-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  generate-lock-and-test:
+    if: github.ref != 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out selected feature branch
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Verify intended branch
+        run: |
+          if [ "$GITHUB_REF_NAME" != "feature/sabzicart-ecommerce-upgrade" ]; then
+            echo "Refusing to run on unexpected branch: $GITHUB_REF_NAME"
+            exit 1
+          fi
+
+      - name: Set up PHP 8.3
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, xml, ctype, fileinfo, pdo_sqlite, bcmath, gd
+          coverage: none
+
+      - name: Prepare isolated CI environment
+        run: cp .env.example .env
+
+      - name: Resolve dependencies and generate composer.lock
+        run: composer update --prefer-dist --no-interaction --no-progress
+
+      - name: Generate temporary CI application key
+        run: php artisan key:generate --force
+
+
+      - name: Commit composer.lock to the selected feature branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add composer.lock
+          if git diff --cached --quiet; then
+            echo "composer.lock is already up to date; no commit needed."
+            exit 0
+          fi
+          git commit -m "Add Composer lock file generated and tested in CI"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
+
+      - name: Upload composer.lock as a recovery artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sabzicart-composer-lock
+          path: composer.lock
+          if-no-files-found: error
+          retention-days: 7

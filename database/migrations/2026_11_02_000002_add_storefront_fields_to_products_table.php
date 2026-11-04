@@ -1,0 +1,3 @@
+<?php
+use Illuminate\Database\Migrations\Migration;use Illuminate\Database\Schema\Blueprint;use Illuminate\Support\Facades\Schema;
+return new class extends Migration {public function up():void{Schema::table('products',function(Blueprint $t){$t->foreignId('category_id')->nullable()->after('id')->constrained()->nullOnDelete();$t->string('sku',80)->nullable()->unique()->after('slug');$t->string('unit',30)->default('piece')->after('stock');$t->string('image_path')->nullable()->after('unit');$t->boolean('is_featured')->default(false)->after('is_active');});}public function down():void{Schema::table('products',function(Blueprint $t){$t->dropForeign(['category_id']);$t->dropUnique(['sku']);$t->dropColumn(['category_id','sku','unit','image_path','is_featured']);});}};

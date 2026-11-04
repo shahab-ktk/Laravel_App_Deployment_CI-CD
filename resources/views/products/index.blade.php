@@ -1,23 +1,3 @@
 @extends('layouts.app')
-
-@section('title', 'SabziCart - Fresh produce')
-
-@section('content')
-    <h1>Fresh produce</h1>
-    <p class="intro">Browse the current SabziCart demo catalogue.</p>
-
-    <section class="product-grid">
-        @forelse ($products as $product)
-            <article class="product-card">
-                <h2>{{ $product->name }}</h2>
-                <p>{{ $product->description }}</p>
-                <p class="price">Rs. {{ number_format((float) $product->price, 2) }}</p>
-                <p>Available: {{ $product->stock }}</p>
-            </article>
-        @empty
-            <p>No active products are available yet. Run the database seeder.</p>
-        @endforelse
-    </section>
-
-    {{ $products->links() }}
-@endsection
+@section('title','Shop fresh produce | SabziCart')
+@section('content')<section class="page-hero"><div class="container"><span class="eyebrow">THE FRESH MARKET</span><h1>Shop fresh produce</h1><p>Everyday ingredients, selected with care.</p></div></section><section class="section"><div class="container"><form class="catalogue-toolbar" method="GET" action="{{ route('products.index') }}"><div class="search-field"><span>⌕</span><input type="search" name="q" value="{{ request('q') }}" placeholder="Search vegetables, fruits..."></div><select name="category"><option value="">All categories</option>@foreach($categories as $category)<option value="{{ $category->slug }}" @selected($selectedCategory===$category->slug)>{{ $category->name }}</option>@endforeach</select><select name="sort"><option value="">Recommended</option><option value="price_low" @selected(request('sort')==='price_low')>Price: low to high</option><option value="price_high" @selected(request('sort')==='price_high')>Price: high to low</option><option value="name" @selected(request('sort')==='name')>Name</option></select><button class="btn btn-dark">Apply</button></form><div class="catalogue-count">Showing {{ $products->firstItem()??0 }}–{{ $products->lastItem()??0 }} of {{ $products->total() }} products</div><div class="product-grid">@forelse($products as $product)@include('products.partials.card',['product'=>$product])@empty<div class="empty-state wide-empty"><h3>No products found</h3><p>Try another search or browse all fresh produce.</p><a href="{{ route('products.index') }}" class="btn btn-outline">Clear filters</a></div>@endforelse</div><div class="pagination-wrap">{{ $products->links() }}</div></div></section>@endsection

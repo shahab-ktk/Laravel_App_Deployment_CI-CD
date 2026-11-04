@@ -1,23 +1,4 @@
 <?php
-
 namespace App\Models;
-
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\HasMany;
-
-class Product extends Model
-{
-    protected $fillable = [
-        'name', 'slug', 'description', 'price', 'stock', 'is_active',
-    ];
-
-    protected function casts(): array
-    {
-        return ['price' => 'decimal:2', 'is_active' => 'boolean'];
-    }
-
-    public function orderItems(): HasMany
-    {
-        return $this->hasMany(OrderItem::class);
-    }
-}
+use Illuminate\Database\Eloquent\Model;use Illuminate\Database\Eloquent\Relations\{BelongsTo,HasMany};use Illuminate\Support\Facades\Storage;
+class Product extends Model {protected $fillable=['category_id','name','slug','sku','description','price','stock','unit','image_path','is_active','is_featured'];protected function casts():array{return ['price'=>'decimal:2','is_active'=>'boolean','is_featured'=>'boolean'];}public function getRouteKeyName(): string { return 'slug'; } public function category():BelongsTo{return $this->belongsTo(Category::class);}public function orderItems():HasMany{return $this->hasMany(OrderItem::class);}public function getImageUrlAttribute():string{return $this->image_path?Storage::disk('public')->url($this->image_path):asset('images/product-placeholder.svg');}}
